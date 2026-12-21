@@ -1,35 +1,59 @@
+import { compare } from 'bcryptjs';
+import { Repository } from 'typeorm';
+import { User } from '../users/user.entity';
 import { SignUpService } from './sign-up.service';
 
-describe('SignUpService', () => {
-  it('creates a new user as a buyer', async () => {
-    const service = new SignUpService();
+const asha = {
+  firstName: 'Asha',
+  lastName: 'Nair',
+  email: 'asha@example.com',
+  phone: '+919876543210',
+  password: 'secret-pass-1',
+  confirmPassword: 'secret-pass-1',
+};
 
-    const user = await service.signUp({
-      firstName: 'Asha',
-      lastName: 'Nair',
-      email: 'asha@example.com',
-      phone: '+919876543210',
-      password: 'secret-pass-1',
-      confirmPassword: 'secret-pass-1',
-    });
+describe('SignUpService', () => {
+  const save = jest.fn();
+  let service: SignUpService;
+
+  beforeEach(() => {
+    save.mockReset();
+    save.mockImplementation(async (user) => ({ id: 'user-1', ...user }));
+    service = new SignUpService({ save } as unknown as Repository<User>);
+  });
+
+  it('creates a new user as a buyer', async () => {
+    const user = await service.signUp(asha);
 
     expect(user.email).toBe('asha@example.com');
     expect(user.roles).toEqual(['buyer']);
   });
-    it('rejects passwords that do not match', async () => {
-    const service = new SignUpService();
 
+  it('saves a hash instead of the real password', async () => {
+    await service.signUp(asha);
+
+    const savedUser = save.mock.calls[0][0];
+    expect(savedUser.passwordHash).not.toBe('secret-pass-1');
+    expect(await compare('secret-pass-1', savedUser.passwordHash)).toBe(true);
+  });
+
+  it('rejects passwords that do not match', async () => {
+    await expect(
+      service.signUp({ ...asha, confirmPassword: 'different-pass' }),
+    ).rejects.toThrow('Passwords do not match');
+
+    expect(save).not.toHaveBeenCalled();
+  });
+
+  it('rejects a password shorter than 8 characters', async () => {
     await expect(
       service.signUp({
-        firstName: 'Asha',
-        lastName: 'Nair',
-        email: 'asha@example.com',
-        phone: '+919876543210',
-        password: 'secret-pass-1',
-        confirmPassword: 'different-pass',
+        ...asha,
+        password: 'abc1234',
+        confirmPassword: 'abc1234',
       }),
-    ).rejects.toThrow('Passwords do not match');
+    ).rejects.toThrow('Password must be at least 8 characters');
+
+    expect(save).not.toHaveBeenCalled();
   });
 });
-
-
