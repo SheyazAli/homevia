@@ -5,11 +5,12 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-  "build": "turbo run build",
-  "dev": "turbo run dev",
-  "lint": "turbo run lint",
-  "test": "turbo run test"
-},
+    "build": "turbo run build",
+    "dev": "turbo run dev",
+    "lint": "turbo run lint",
+    "test": "turbo run test",
+    "prepare": "husky"
+  },
   "keywords": [],
   "author": "",
   "license": "ISC",
@@ -23,6 +24,7 @@
   "packageManager": "pnpm@12.30.1",
   "type": "module",
   "devDependencies": {
+    "husky": "^9.1.7",
     "turbo": "^2.11.17"
   }
 }
