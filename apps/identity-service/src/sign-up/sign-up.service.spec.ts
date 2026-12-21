@@ -16,4 +16,20 @@ describe('SignUpService', () => {
     expect(user.email).toBe('asha@example.com');
     expect(user.roles).toEqual(['buyer']);
   });
+    it('rejects passwords that do not match', async () => {
+    const service = new SignUpService();
+
+    await expect(
+      service.signUp({
+        firstName: 'Asha',
+        lastName: 'Nair',
+        email: 'asha@example.com',
+        phone: '+919876543210',
+        password: 'secret-pass-1',
+        confirmPassword: 'different-pass',
+      }),
+    ).rejects.toThrow('Passwords do not match');
+  });
 });
+
+

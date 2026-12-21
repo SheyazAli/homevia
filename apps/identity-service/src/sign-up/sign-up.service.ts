@@ -9,6 +9,9 @@ export interface SignUpDetails {
 
 export class SignUpService {
   async signUp(details: SignUpDetails) {
+    if (details.password !== details.confirmPassword){
+         throw new Error('Passwords do not match')
+    }
     return {
       email: details.email,
       roles: ['buyer'],
