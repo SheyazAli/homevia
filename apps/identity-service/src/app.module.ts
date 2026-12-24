@@ -3,9 +3,14 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
+
 import { User } from './users/user.entity';
+
 import { SignUpController } from './sign-up/sign-up.controller';
 import { SignUpService } from './sign-up/sign-up.service';
+
+import { LoginController } from './login/login.controller';
+import { LoginService } from './login/login.service';
 
 
 @Module({
@@ -27,7 +32,7 @@ import { SignUpService } from './sign-up/sign-up.service';
     }),
     TypeOrmModule.forFeature([User]),
   ],
-  controllers: [AppController, SignUpController],
-  providers: [AppService, SignUpService],
+  controllers: [AppController, SignUpController, LoginController],
+  providers: [AppService, SignUpService, LoginService],
 })
 export class AppModule {}
