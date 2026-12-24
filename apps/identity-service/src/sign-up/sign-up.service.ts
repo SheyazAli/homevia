@@ -28,6 +28,16 @@ export class SignUpService {
       throw new Error('Password must be at least 8 characters');
     }
 
+    const emailTaken = await this.users.existsBy({ email: details.email });
+        if (emailTaken) {
+      throw new Error('Email is already registered');
+    }
+
+    const phoneTaken = await this.users.existsBy({ phone: details.phone });
+    if (phoneTaken) {
+      throw new Error('Phone number is already registered');
+    }
+
     const passwordHash = await hash(details.password, 10);
 
     const user = await this.users.save({

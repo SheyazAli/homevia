@@ -14,12 +14,18 @@ const asha = {
 
 describe('SignUpService', () => {
   const save = jest.fn();
+  const existsBy = jest.fn();
   let service: SignUpService;
 
   beforeEach(() => {
     save.mockReset();
     save.mockImplementation(async (user) => ({ id: 'user-1', ...user }));
-    service = new SignUpService({ save } as unknown as Repository<User>);
+    existsBy.mockReset();
+    existsBy.mockResolvedValue(false);
+    service = new SignUpService({
+      save,
+      existsBy,
+    } as unknown as Repository<User>);
   });
 
   it('creates a new user as a buyer', async () => {
@@ -53,6 +59,26 @@ describe('SignUpService', () => {
         confirmPassword: 'abc1234',
       }),
     ).rejects.toThrow('Password must be at least 8 characters');
+
+    expect(save).not.toHaveBeenCalled();
+  });
+
+    it('rejects an email that is already registered', async () => {
+    existsBy.mockResolvedValue(true);
+
+    await expect(service.signUp(asha)).rejects.toThrow(
+      'Email is already registered',
+    );
+
+    expect(save).not.toHaveBeenCalled();
+  });
+
+    it('rejects a phone number that is already registered', async () => {
+    existsBy.mockImplementation(async (search) => 'phone' in search);
+
+    await expect(service.signUp(asha)).rejects.toThrow(
+      'Phone number is already registered',
+    );
 
     expect(save).not.toHaveBeenCalled();
   });
