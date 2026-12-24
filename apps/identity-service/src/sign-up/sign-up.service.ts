@@ -13,6 +13,18 @@ export interface SignUpDetails {
   confirmPassword: string;
 }
 
+const REQUIRED_FIELDS = [
+  'firstName',
+  'lastName',
+  'email',
+  'phone',
+  'password',
+  'confirmPassword',
+] as const;
+
+// Something before the @, then a domain with a dot in it, and no spaces.
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 @Injectable()
 export class SignUpService {
   constructor(
@@ -20,6 +32,19 @@ export class SignUpService {
   ) {}
 
   async signUp(details: SignUpDetails) {
+    const hasEmptyField = REQUIRED_FIELDS.some((field) => {
+      const value: unknown = details?.[field];
+      return typeof value !== 'string' || value.trim() === '';
+    });
+
+    if (hasEmptyField) {
+      throw new Error('Please fill in all the fields');
+    }
+
+    if (!EMAIL_PATTERN.test(details.email)) {
+      throw new Error('Email is not valid');
+    }
+
     if (details.password !== details.confirmPassword) {
       throw new Error('Passwords do not match');
     }
@@ -29,7 +54,7 @@ export class SignUpService {
     }
 
     const emailTaken = await this.users.existsBy({ email: details.email });
-        if (emailTaken) {
+    if (emailTaken) {
       throw new Error('Email is already registered');
     }
 

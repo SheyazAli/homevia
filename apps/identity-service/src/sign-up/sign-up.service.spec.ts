@@ -63,7 +63,7 @@ describe('SignUpService', () => {
     expect(save).not.toHaveBeenCalled();
   });
 
-    it('rejects an email that is already registered', async () => {
+  it('rejects an email that is already registered', async () => {
     existsBy.mockResolvedValue(true);
 
     await expect(service.signUp(asha)).rejects.toThrow(
@@ -73,7 +73,7 @@ describe('SignUpService', () => {
     expect(save).not.toHaveBeenCalled();
   });
 
-    it('rejects a phone number that is already registered', async () => {
+  it('rejects a phone number that is already registered', async () => {
     existsBy.mockImplementation(async (search) => 'phone' in search);
 
     await expect(service.signUp(asha)).rejects.toThrow(
@@ -82,4 +82,33 @@ describe('SignUpService', () => {
 
     expect(save).not.toHaveBeenCalled();
   });
+
+  it.each([
+    'firstName',
+    'lastName',
+    'email',
+    'phone',
+    'password',
+    'confirmPassword',
+  ])('rejects an empty or missing %s', async (field) => {
+    await expect(service.signUp({ ...asha, [field]: '   ' })).rejects.toThrow(
+      'Please fill in all the fields',
+    );
+    await expect(
+      service.signUp({ ...asha, [field]: undefined }),
+    ).rejects.toThrow('Please fill in all the fields');
+
+    expect(save).not.toHaveBeenCalled();
+  });
+
+  it.each(['asha', 'asha@example', '@example.com', 'asha nair@example.com'])(
+    'rejects the invalid email %s',
+    async (email) => {
+      await expect(service.signUp({ ...asha, email })).rejects.toThrow(
+        'Email is not valid',
+      );
+
+      expect(save).not.toHaveBeenCalled();
+    },
+  );
 });

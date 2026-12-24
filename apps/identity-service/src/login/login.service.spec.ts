@@ -1,10 +1,12 @@
 import { hash } from 'bcryptjs';
+import { JwtService } from '@nestjs/jwt';
 import { Repository } from 'typeorm';
 import { User } from '../users/user.entity';
-import { LoginService } from './login.service';
+import { LoginDetails, LoginService } from './login.service';
 
 describe('LoginService', () => {
   const findOneBy = jest.fn();
+  const jwt = new JwtService({ secret: 'test-secret' });
   let service: LoginService;
 
   beforeEach(async () => {
@@ -16,10 +18,13 @@ describe('LoginService', () => {
       roles: ['buyer'],
     });
 
-    service = new LoginService({ findOneBy } as unknown as Repository<User>);
+    service = new LoginService(
+      { findOneBy } as unknown as Repository<User>,
+      jwt,
+    );
   });
 
-    it('allows a user to log in with the correct email and password', async () => {
+  it('allows a user to log in with the correct email and password', async () => {
     const user = await service.login({
       email: 'asha@example.com',
       password: 'secret-pass-1',
@@ -28,7 +33,7 @@ describe('LoginService', () => {
     expect(user.email).toBe('asha@example.com');
   });
 
-    it('rejects a wrong password', async () => {
+  it('rejects a wrong password', async () => {
     await expect(
       service.login({
         email: 'asha@example.com',
@@ -41,11 +46,32 @@ describe('LoginService', () => {
     findOneBy.mockResolvedValue(null);
 
     await expect(
-        service.login({
+      service.login({
         email: 'wrong@example.com',
         password: 'secret-pass-1',
-        })
+      }),
     ).rejects.toThrow('Invalid email or password');
-  })
-  
+  });
+
+  it('gives a token after a successful login', async () => {
+    const user = await service.login({
+      email: 'asha@example.com',
+      password: 'secret-pass-1',
+    });
+
+    const payload = await jwt.verifyAsync(user.accessToken);
+
+    expect(payload.sub).toBe('user-1');
+  });
+
+  it('rejects a missing email or password without searching', async () => {
+    await expect(
+      service.login({ password: 'secret-pass-1' } as LoginDetails),
+    ).rejects.toThrow('Invalid email or password');
+    await expect(
+      service.login({ email: 'asha@example.com' } as LoginDetails),
+    ).rejects.toThrow('Invalid email or password');
+
+    expect(findOneBy).not.toHaveBeenCalled();
+  });
 });
