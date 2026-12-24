@@ -15,6 +15,7 @@ describe('LoginService', () => {
       passwordHash: await hash('secret-pass-1', 10),
       roles: ['buyer'],
     });
+
     service = new LoginService({ findOneBy } as unknown as Repository<User>);
   });
 
@@ -35,5 +36,16 @@ describe('LoginService', () => {
       }),
     ).rejects.toThrow('Invalid email or password');
   });
+
+  it('rejects a wrong email', async () => {
+    findOneBy.mockResolvedValue(null);
+
+    await expect(
+        service.login({
+        email: 'wrong@example.com',
+        password: 'secret-pass-1',
+        })
+    ).rejects.toThrow('Invalid email or password');
+  })
   
 });
