@@ -1,10 +1,5 @@
-import {
-  Body,
-  Controller,
-  HttpCode,
-  Post,
-  UnauthorizedException,
-} from '@nestjs/common';
+import { Body, Controller, HttpCode, Post, UseGuards } from '@nestjs/common';
+import { ThrottlerGuard } from '@nestjs/throttler';
 import type { LoginDetails } from './login.service';
 import { LoginService } from './login.service';
 
@@ -13,12 +8,9 @@ export class LoginController {
   constructor(private readonly loginService: LoginService) {}
 
   @Post()
+  @UseGuards(ThrottlerGuard)
   @HttpCode(200)
-  async login(@Body() details: LoginDetails) {
-    try {
-      return await this.loginService.login(details);
-    } catch (error) {
-      throw new UnauthorizedException((error as Error).message);
-    }
+  login(@Body() details: LoginDetails) {
+    return this.loginService.login(details);
   }
 }

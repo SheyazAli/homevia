@@ -111,4 +111,15 @@ describe('SignUpService', () => {
       expect(save).not.toHaveBeenCalled();
     },
   );
+
+  it.each(['abc', '12345', '9876543210', '+91 98765 abcde'])(
+    'rejects the invalid phone number %s',
+    async (phone) => {
+      await expect(service.signUp({ ...asha, phone })).rejects.toThrow(
+        'Phone number must include the country code, such as +91 98765 43210',
+      );
+
+      expect(save).not.toHaveBeenCalled();
+    },
+  );
 });
