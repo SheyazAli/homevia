@@ -1,6 +1,6 @@
 import { Controller, Get, Req, UseGuards } from '@nestjs/common';
-import { AuthGuard } from '../auth/auth.guard';
-import type { LoggedInRequest } from '../auth/auth.guard';
+import { AuthGuard } from '@homevia/auth';
+import type { LoggedInRequest } from '@homevia/auth';
 import { ProfileService } from './profile.service';
 
 @Controller('profile')
