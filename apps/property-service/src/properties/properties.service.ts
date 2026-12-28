@@ -5,7 +5,12 @@ import {
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { HydratedDocument, Model } from 'mongoose';
-import { Property, PROPERTY_TYPES, PropertyType } from './property.schema';
+import {
+  IGNORE_CAPITALS,
+  Property,
+  PROPERTY_TYPES,
+  PropertyType,
+} from './property.schema';
 
 export interface PropertyDetails {
   title: string;
@@ -17,10 +22,12 @@ export interface PropertyDetails {
 // MongoDB ids have 24 characters: 0 to 9 and a to f.
 const ID_PATTERN = /^[0-9a-f]{24}$/i;
 
-// Compares text without caring about capital letters.
-const IGNORE_CAPITALS = { locale: 'en', strength: 2 };
-
 const MOST_SHOWN = 50;
+const LONGEST_TITLE = 100;
+const HIGHEST_PRICE = 10_000_000_000; // 1,000 crore rupees
+
+// MongoDB error code for saving something that must not repeat.
+const DUPLICATE = 11000;
 
 @Injectable()
 export class PropertiesService {
@@ -36,19 +43,27 @@ export class PropertiesService {
       throw new BadRequestException('Title is required');
     }
 
+    if (title.length > LONGEST_TITLE) {
+      throw new BadRequestException('Title must be 100 letters or less');
+    }
+
     if (!city) {
       throw new BadRequestException('City is required');
     }
 
-    if (!Number.isFinite(details.price) || details.price <= 0) {
-      throw new BadRequestException('Price must be a number more than 0');
+    if (!Number.isInteger(details.price) || details.price <= 0) {
+      throw new BadRequestException('Price must be a whole number more than 0');
+    }
+
+    if (details.price > HIGHEST_PRICE) {
+      throw new BadRequestException('Price must be 1,000 crore or less');
     }
 
     if (!PROPERTY_TYPES.includes(details.type)) {
       throw new BadRequestException('Type must be sale or rent');
     }
 
-    const property = await this.properties.create({
+    const property = await this.saveProperty({
       title,
       city,
       price: details.price,
@@ -57,6 +72,18 @@ export class PropertiesService {
     });
 
     return showProperty(property);
+  }
+
+  private async saveProperty(property: Property) {
+    try {
+      return await this.properties.create(property);
+    } catch (error) {
+      if ((error as { code?: number }).code === DUPLICATE) {
+        throw new BadRequestException('You have already added this property');
+      }
+
+      throw error;
+    }
   }
 
   async listProperties(city?: string) {

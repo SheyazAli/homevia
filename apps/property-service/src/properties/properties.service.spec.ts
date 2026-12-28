@@ -59,12 +59,12 @@ describe('PropertiesService', () => {
       ).rejects.toThrow('City is required');
     });
 
-    it.each([0, -1, NaN, '6500000', undefined])(
+    it.each([0, -1, 0.5, NaN, '6500000', undefined])(
       'rejects the price %p',
       async (price) => {
         await expect(
           service.addProperty({ ...flat, price } as PropertyDetails, 'user-1'),
-        ).rejects.toThrow('Price must be a number more than 0');
+        ).rejects.toThrow('Price must be a whole number more than 0');
 
         expect(create).not.toHaveBeenCalled();
       },
@@ -76,6 +76,26 @@ describe('PropertiesService', () => {
       ).rejects.toThrow('Type must be sale or rent');
 
       expect(create).not.toHaveBeenCalled();
+    });
+
+    it('accepts a title of 100 letters but not 101', async () => {
+      await service.addProperty({ ...flat, title: 'a'.repeat(100) }, 'user-1');
+      expect(create).toHaveBeenCalledTimes(1);
+
+      await expect(
+        service.addProperty({ ...flat, title: 'a'.repeat(101) }, 'user-1'),
+      ).rejects.toThrow('Title must be 100 letters or less');
+      expect(create).toHaveBeenCalledTimes(1);
+    });
+
+    it('accepts a price of 1,000 crore but not more', async () => {
+      await service.addProperty({ ...flat, price: 10_000_000_000 }, 'user-1');
+      expect(create).toHaveBeenCalledTimes(1);
+
+      await expect(
+        service.addProperty({ ...flat, price: 10_000_000_001 }, 'user-1'),
+      ).rejects.toThrow('Price must be 1,000 crore or less');
+      expect(create).toHaveBeenCalledTimes(1);
     });
 
     it('rejects a request with no details', async () => {

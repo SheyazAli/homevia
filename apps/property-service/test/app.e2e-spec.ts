@@ -60,13 +60,64 @@ describe('Property service API', () => {
     it.each([
       ['an empty title', { title: '' }, 'Title is required'],
       ['an empty city', { city: '' }, 'City is required'],
-      ['a price of 0', { price: 0 }, 'Price must be a number more than 0'],
+      [
+        'a price of 0',
+        { price: 0 },
+        'Price must be a whole number more than 0',
+      ],
       ['an unknown type', { type: 'lease' }, 'Type must be sale or rent'],
     ])('rejects %s', async (_name, change, message) => {
       const response = await addProperty({ ...flat, ...change }).expect(400);
 
       expect(response.body.message).toBe(message);
       expect(await properties(app).countDocuments()).toBe(0);
+    });
+  });
+
+  describe('adding the same property twice', () => {
+    it.each([
+      ['exactly the same', flat],
+      [
+        'with different capital letters',
+        { ...flat, title: flat.title.toUpperCase(), city: 'KOCHI' },
+      ],
+    ])('rejects the second one when it is %s', async (_name, second) => {
+      await addProperty(flat).expect(201);
+
+      const response = await addProperty(second).expect(400);
+
+      expect(response.body.message).toBe(
+        'You have already added this property',
+      );
+      expect(await properties(app).countDocuments()).toBe(1);
+    });
+
+    it('saves only one when both arrive together', async () => {
+      const responses = await Promise.all([
+        addProperty(flat),
+        addProperty(flat),
+      ]);
+
+      const statuses = responses.map((response) => response.status);
+      expect(statuses).toContain(201);
+      expect(statuses).toContain(400);
+      expect(await properties(app).countDocuments()).toBe(1);
+    });
+
+    it('allows the same details from another owner', async () => {
+      await addProperty(flat).expect(201);
+      token = await loginAs(app, 'user-2');
+
+      await addProperty(flat).expect(201);
+
+      token = await loginAs(app, 'user-1');
+    });
+
+    it('allows the same owner to add a similar property', async () => {
+      await addProperty(flat).expect(201);
+      await addProperty({ ...flat, title: '2 BHK flat, second floor' }).expect(
+        201,
+      );
     });
   });
 
