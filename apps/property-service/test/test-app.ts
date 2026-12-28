@@ -5,6 +5,7 @@ import { Test } from '@nestjs/testing';
 import { Connection, Model } from 'mongoose';
 import { App } from 'supertest/types';
 import { AppModule } from '../src/app.module';
+import { SavedProperty } from '../src/saved/saved-property.schema';
 import { Property } from '../src/properties/property.schema';
 
 export const flat = {
@@ -12,6 +13,12 @@ export const flat = {
   city: 'Kochi',
   price: 6500000,
   type: 'sale',
+  description: 'Bright flat on the third floor',
+  bedrooms: 2,
+  bathrooms: 2,
+  furnishing: 'semi-furnished',
+  homeType: 'apartment',
+  area: 1100,
 };
 
 export async function startTestApp(): Promise<INestApplication<App>> {
@@ -23,6 +30,7 @@ export async function startTestApp(): Promise<INestApplication<App>> {
   await app.init();
   // Wait until MongoDB has built the rule against duplicates.
   await app.get<Model<Property>>(getModelToken(Property.name)).init();
+  await app.get<Model<SavedProperty>>(getModelToken(SavedProperty.name)).init();
   return app;
 }
 
@@ -38,6 +46,10 @@ export async function deleteAllProperties(app: INestApplication<App>) {
   }
 
   await properties(app).deleteMany({});
+  await app
+    .get<Connection>(getConnectionToken())
+    .collection('savedproperties')
+    .deleteMany({});
 }
 
 // Makes the same kind of token that identity-service gives after login.

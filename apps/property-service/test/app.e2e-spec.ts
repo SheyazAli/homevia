@@ -41,7 +41,12 @@ describe('Property service API', () => {
     it('adds a property for the logged-in user', async () => {
       const response = await addProperty(flat).expect(201);
 
-      expect(response.body).toEqual({ id: expect.any(String), ...flat });
+      expect(response.body).toEqual({
+        id: expect.any(String),
+        ...flat,
+        photos: [],
+        draft: false,
+      });
 
       const saved = await properties(app).findOne({});
       expect(saved).toMatchObject({ ...flat, ownerId: 'user-1' });
@@ -154,6 +159,45 @@ describe('Property service API', () => {
       const response = await get('/properties?city=Delhi').expect(200);
 
       expect(response.body).toEqual([]);
+    });
+
+    it.each([
+      ['type=rent', ['Villa']],
+      ['type=sale&city=kochi', [flat.title]],
+      ['homeType=villa', ['Villa']],
+      ['minPrice=6500000', ['House in Kannur', flat.title]],
+      ['maxPrice=30000', ['Villa']],
+      ['minPrice=30001&maxPrice=6499999', []],
+      ['type=&homeType=&minPrice=&city=Kannur', ['House in Kannur']],
+    ])('searches with %s', async (search, titles) => {
+      await addProperty({
+        ...flat,
+        title: 'Villa',
+        type: 'rent',
+        homeType: 'villa',
+        price: 30000,
+        deposit: 0,
+      }).expect(201);
+
+      const response = await get(`/properties?${search}`).expect(200);
+
+      expect(response.body.map((p: { title: string }) => p.title)).toEqual(
+        titles,
+      );
+    });
+
+    it.each([
+      'type=lease',
+      'homeType=castle',
+      'minPrice=cheap',
+      'maxPrice=-5',
+      'type=sale&type=rent',
+      'minPrice[$gt]=1',
+    ])('rejects the search %s', async (search) => {
+      const response = await get(`/properties?${search}`);
+
+      // Express reads "minPrice[$gt]" as an unknown word, which is ignored.
+      expect(response.status).toBe(search.includes('$') ? 200 : 400);
     });
 
     it('rejects two cities at once', async () => {

@@ -36,6 +36,11 @@ describe('Add a property, find it, open it', () => {
     const opened = await request(server)
       .get(`/properties/${list.body[0].id}`)
       .expect(200);
-    expect(opened.body).toEqual({ id: added.body.id, ...flat });
+    expect(opened.body).toEqual({
+      id: added.body.id,
+      ...flat,
+      photos: [],
+      draft: false,
+    });
   });
 });

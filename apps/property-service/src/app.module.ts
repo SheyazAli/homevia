@@ -6,9 +6,19 @@ import { jwtSettings } from '@homevia/auth';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 
+import { PhotoStore } from './photos/photo-store';
+import { PhotosController } from './photos/photos.controller';
+
 import { PropertiesController } from './properties/properties.controller';
 import { PropertiesService } from './properties/properties.service';
 import { Property, PropertySchema } from './properties/property.schema';
+
+import { SavedController } from './saved/saved.controller';
+import {
+  SavedProperty,
+  SavedPropertySchema,
+} from './saved/saved-property.schema';
+import { SavedService } from './saved/saved.service';
 
 @Module({
   imports: [
@@ -22,6 +32,7 @@ import { Property, PropertySchema } from './properties/property.schema';
     }),
     MongooseModule.forFeature([
       { name: Property.name, schema: PropertySchema },
+      { name: SavedProperty.name, schema: SavedPropertySchema },
     ]),
     JwtModule.registerAsync({
       imports: [ConfigModule],
@@ -29,7 +40,12 @@ import { Property, PropertySchema } from './properties/property.schema';
       useFactory: jwtSettings,
     }),
   ],
-  controllers: [AppController, PropertiesController],
-  providers: [AppService, PropertiesService],
+  controllers: [
+    AppController,
+    PropertiesController,
+    PhotosController,
+    SavedController,
+  ],
+  providers: [AppService, PropertiesService, PhotoStore, SavedService],
 })
 export class AppModule {}
