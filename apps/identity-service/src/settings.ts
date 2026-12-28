@@ -1,5 +1,7 @@
 import { ConfigService } from '@nestjs/config';
 
+export { jwtSettings } from '@homevia/auth';
+
 export function databaseSettings(config: ConfigService) {
   return {
     type: 'postgres' as const,
@@ -12,14 +14,4 @@ export function databaseSettings(config: ConfigService) {
     // Changing tables automatically can delete real data, so never in production.
     synchronize: config.get<string>('NODE_ENV') !== 'production',
   };
-}
-
-export function jwtSettings(config: ConfigService) {
-  const secret = config.getOrThrow<string>('JWT_SECRET');
-
-  if (secret.length < 32) {
-    throw new Error('JWT_SECRET must have at least 32 characters');
-  }
-
-  return { secret, signOptions: { expiresIn: '1h' as const } };
 }
